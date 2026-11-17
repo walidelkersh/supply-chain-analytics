@@ -1,0 +1,16 @@
+[project]
+name = "supply-chain-analytics"
+version = "0.1.0"
+description = "Supply chain analytics on the AdventureWorks sample company: SQL Server star schema, Power BI and Excel"
+requires-python = ">=3.11"
+dependencies = [
+    "pyodbc>=5.5.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
