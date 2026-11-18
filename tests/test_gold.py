@@ -10,7 +10,6 @@ from pipeline.build import run_layer
 from pipeline.checks import run_checks
 from pipeline.db import connect
 from pipeline.load_raw import load_table
-from test_load_raw import sql_server, test_database
 
 
 EXPECTED_COUNTS = {
