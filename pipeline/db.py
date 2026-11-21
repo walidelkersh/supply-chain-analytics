@@ -3,6 +3,9 @@ import os
 
 import pyodbc
 
+# A pooled connection can outlive the test database it pointed at and hold it open.
+pyodbc.pooling = False
+
 
 def connect(database: str | None = None) -> pyodbc.Connection:
     connection_string = os.environ.get(
