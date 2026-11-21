@@ -18,6 +18,11 @@ EXPECTED_COUNTS = {
     "dim_location": 2,
     "dim_product": 2,
     "dim_vendor": 2,
+    "fact_inventory_transactions": 3,
+    "fact_operations": 3,
+    "fact_purchases": 3,
+    "fact_sales": 3,
+    "fact_work_orders": 3,
 }
 EXPECTED_CHECKS = {
     "dim_customer_natural_id": 0,
@@ -31,6 +36,25 @@ EXPECTED_CHECKS = {
     "dim_product_reconciles_raw": 0,
     "dim_vendor_natural_id": 0,
     "dim_vendor_reconciles_raw": 0,
+    "fact_inventory_transactions_dimension_keys": 0,
+    "fact_inventory_transactions_grain": 0,
+    "fact_inventory_transactions_row_count": 0,
+    "fact_operations_dimension_keys": 0,
+    "fact_operations_grain": 0,
+    "fact_operations_row_count": 0,
+    "fact_purchases_dimension_keys": 0,
+    "fact_purchases_grain": 0,
+    "fact_purchases_line_amount": 0,
+    "fact_purchases_rejected_qty": 0,
+    "fact_purchases_row_count": 0,
+    "fact_sales_dimension_keys": 0,
+    "fact_sales_grain": 0,
+    "fact_sales_line_amount": 0,
+    "fact_sales_row_count": 0,
+    "fact_work_orders_dimension_keys": 0,
+    "fact_work_orders_grain": 0,
+    "fact_work_orders_row_count": 0,
+    "fact_work_orders_scrapped_qty": 0,
 }
 
 
@@ -41,9 +65,9 @@ def raw_dimensions(test_database, tmp_path):
     with closing(connect(test_database)) as connection:
         for source in (
             "Product", "ProductSubcategory", "ProductCategory", "Customer",
-            "SalesTerritory", "Vendor", "Location", "SalesOrderHeader",
+            "SalesTerritory", "Vendor", "Location", "SalesOrderHeader", "SalesOrderDetail",
             "PurchaseOrderHeader", "PurchaseOrderDetail", "WorkOrder",
-            "WorkOrderRouting", "TransactionHistory",
+            "WorkOrderRouting", "TransactionHistory", "ScrapReason",
         ):
             assert load_table(connection, source, empty_file) == 0
         with connection, closing(connection.cursor()) as cursor:
@@ -78,25 +102,68 @@ def raw_dimensions(test_database, tmp_path):
                 INSERT INTO raw.location (location_id, name, cost_rate, availability)
                     VALUES ('10', 'Assembly', '22.5000', '80.0000'),
                            ('1', 'Storage', '.0000', '.0000');
-                INSERT INTO raw.sales_order_header (order_date, due_date, ship_date)
-                    VALUES ('2024-06-07 00:00:00.000', '2024-06-09 00:00:00.000', NULL);
-                INSERT INTO raw.purchase_order_header (order_date, ship_date)
-                    VALUES ('2024-06-08 00:00:00.000', '2024-06-09 00:00:00.000');
-                INSERT INTO raw.purchase_order_detail (due_date)
-                    VALUES ('2024-06-10 00:00:00.000');
-                INSERT INTO raw.work_order (start_date, end_date, due_date)
-                    VALUES ('2024-06-08 00:00:00.000', '2024-06-09 00:00:00.000', '2024-06-09 00:00:00.000');
+                INSERT INTO raw.sales_order_header (
+                    sales_order_id, customer_id, online_order_flag, order_date, due_date, ship_date
+                ) VALUES
+                    ('100', '10', '1', '2024-06-07 00:00:00.000',
+                     '2024-06-09 00:00:00.000', '2024-06-09 00:00:00.000'),
+                    ('200', '2', '0', '2024-06-08 00:00:00.000',
+                     '2024-06-09 00:00:00.000', '2024-06-10 00:00:00.000');
+                INSERT INTO raw.sales_order_detail (
+                    sales_order_id, sales_order_detail_id, product_id, order_qty,
+                    unit_price, unit_price_discount, line_total
+                ) VALUES ('100', '1', '10', '2', '12.5000', '.1000', '22.5000'),
+                         ('100', '2', '2', '3', '1.2345', '.0000', '3.7035'),
+                         ('200', '1', '10', '1', '40.0000', '.0000', '40.0000');
+                INSERT INTO raw.purchase_order_header (
+                    purchase_order_id, vendor_id, order_date, ship_date
+                ) VALUES
+                    ('300', '10', '2024-06-08 00:00:00.000', '2024-06-09 00:00:00.000'),
+                    ('400', '2', '2024-06-07 00:00:00.000', '2024-06-08 00:00:00.000');
+                INSERT INTO raw.purchase_order_detail (
+                    purchase_order_id, purchase_order_detail_id, due_date, product_id,
+                    order_qty, unit_price, line_total, received_qty, rejected_qty, stocked_qty
+                ) VALUES
+                    ('300', '1', '2024-06-10 00:00:00.000', '2',
+                     '10', '1.2500', '12.5000', '9.50', '.50', '9.00'),
+                    ('300', '2', '2024-06-09 00:00:00.000', '10',
+                     '2', '22.5000', '45.0000', '2.00', '.00', '2.00'),
+                    ('400', '1', '2024-06-09 00:00:00.000', '2',
+                     '4', '1.2345', '4.9380', '4.00', '.00', '4.00');
+                INSERT INTO raw.scrap_reason (scrap_reason_id, name) VALUES ('7', 'Warped');
+                INSERT INTO raw.work_order (
+                    work_order_id, product_id, start_date, end_date, due_date,
+                    order_qty, stocked_qty, scrapped_qty, scrap_reason_id
+                ) VALUES
+                    ('500', '10', '2024-06-08 00:00:00.000', '2024-06-09 00:00:00.000',
+                     '2024-06-09 00:00:00.000', '10', '9', '1', '7'),
+                    ('600', '2', '2024-06-08 00:00:00.000', '2024-06-10 00:00:00.000',
+                     '2024-06-09 00:00:00.000', '5', '5', '0', NULL),
+                    ('700', '10', '2024-06-07 00:00:00.000', '2024-06-08 00:00:00.000',
+                     '2024-06-09 00:00:00.000', '3', '3', '0', NULL);
                 INSERT INTO raw.work_order_routing (
-                    scheduled_start_date, scheduled_end_date, actual_start_date, actual_end_date
-                ) VALUES ('2024-06-08 00:00:00.000', '2024-06-09 00:00:00.000',
-                          '2024-06-08 00:00:00.000', '2024-06-10 00:00:00.000');
-                INSERT INTO raw.transaction_history (transaction_date)
-                    VALUES ('2024-06-08 00:00:00.000');
+                    work_order_id, product_id, operation_sequence, location_id,
+                    scheduled_start_date, scheduled_end_date, actual_start_date, actual_end_date,
+                    actual_resource_hrs, planned_cost, actual_cost
+                ) VALUES
+                    ('500', '10', '1', '10', '2024-06-08 00:00:00.000', '2024-06-09 00:00:00.000',
+                     '2024-06-08 00:00:00.000', '2024-06-10 00:00:00.000', '1.25', '20.0000', '25.0000'),
+                    ('500', '10', '2', '1', '2024-06-09 00:00:00.000', '2024-06-10 00:00:00.000',
+                     '2024-06-09 00:00:00.000', '2024-06-09 00:00:00.000', '.50', '5.0000', '4.0000'),
+                    ('500', '2', '1', '1', '2024-06-08 00:00:00.000', '2024-06-09 00:00:00.000',
+                     '2024-06-08 00:00:00.000', '2024-06-09 00:00:00.000', '.75', '6.0000', '6.0000');
+                INSERT INTO raw.transaction_history (
+                    transaction_id, transaction_date, product_id, transaction_type,
+                    reference_order_id, reference_order_line_id, quantity, actual_cost
+                ) VALUES
+                    ('900', '2024-06-08 00:00:00.000', '10', 'W', '500', '0', '9', '22.5000'),
+                    ('901', '2024-06-09 00:00:00.000', '10', 'S', '100', '1', '2', '12.5000'),
+                    ('902', '2024-06-10 00:00:00.000', '2', 'P', '300', '1', '10', '1.2500');
             """)
     return test_database
 
 
-def test_full_dimension_rows_and_rebuild(raw_dimensions, monkeypatch):
+def test_full_gold_rows_and_rebuild(raw_dimensions, monkeypatch):
     expected = {
         "dim_customer": [
             (1, 2, "ACCT2", "Individual", "Unknown", "Unknown", "Unknown"),
@@ -125,6 +192,40 @@ def test_full_dimension_rows_and_rebuild(raw_dimensions, monkeypatch):
             (1, 2, "VEND2", "Outside Works", 5, False, False),
             (2, 10, "VEND10", "Parts Supply", 1, True, True),
         ],
+        "fact_sales": [
+            (100, 1, 20240607, 20240609, 20240609, 2, 2, True, 2,
+             Decimal("12.5000"), Decimal("0.1000"), Decimal("22.5000"), 2, True),
+            (100, 2, 20240607, 20240609, 20240609, 1, 2, True, 3,
+             Decimal("1.2345"), Decimal("0.0000"), Decimal("3.7035"), 2, True),
+            (200, 1, 20240608, 20240609, 20240610, 2, 1, False, 1,
+             Decimal("40.0000"), Decimal("0.0000"), Decimal("40.0000"), 2, False),
+        ],
+        "fact_purchases": [
+            (300, 1, 20240608, 20240610, 20240609, 2, 1, 10,
+             Decimal("1.2500"), Decimal("12.5000"), Decimal("9.5000"), Decimal("0.5000"), Decimal("9.0000")),
+            (300, 2, 20240608, 20240609, 20240609, 2, 2, 2,
+             Decimal("22.5000"), Decimal("45.0000"), Decimal("2.0000"), Decimal("0.0000"), Decimal("2.0000")),
+            (400, 1, 20240607, 20240609, 20240608, 1, 1, 4,
+             Decimal("1.2345"), Decimal("4.9380"), Decimal("4.0000"), Decimal("0.0000"), Decimal("4.0000")),
+        ],
+        "fact_work_orders": [
+            (500, 2, 20240608, 20240609, 20240609, 10, 9, 1, "Warped", 0, True),
+            (600, 1, 20240608, 20240610, 20240609, 5, 5, 0, None, 1, False),
+            (700, 2, 20240607, 20240608, 20240609, 3, 3, 0, None, -1, True),
+        ],
+        "fact_operations": [
+            (500, 1, 1, 1, 20240608, 20240609, 20240608, 20240609,
+             Decimal("0.7500"), Decimal("6.0000"), Decimal("6.0000"), 0),
+            (500, 1, 2, 2, 20240608, 20240609, 20240608, 20240610,
+             Decimal("1.2500"), Decimal("20.0000"), Decimal("25.0000"), 1),
+            (500, 2, 2, 1, 20240609, 20240610, 20240609, 20240609,
+             Decimal("0.5000"), Decimal("5.0000"), Decimal("4.0000"), -1),
+        ],
+        "fact_inventory_transactions": [
+            (900, 20240608, 2, "Work order", 500, 0, 9, Decimal("22.5000")),
+            (901, 20240609, 2, "Sales order", 100, 1, 2, Decimal("12.5000")),
+            (902, 20240610, 1, "Purchase order", 300, 1, 10, Decimal("1.2500")),
+        ],
     }
     for first_weekday in (1, 7):
         def french_connection(database):
@@ -138,7 +239,7 @@ def test_full_dimension_rows_and_rebuild(raw_dimensions, monkeypatch):
         with closing(connect(raw_dimensions)) as connection, closing(connection.cursor()) as cursor:
             for table, rows in expected.items():
                 assert [tuple(row) for row in cursor.execute(
-                    f"SELECT * FROM gold.[{table}] ORDER BY 1"
+                    f"SELECT * FROM gold.[{table}] ORDER BY 1, 2, 3"
                 )] == rows
         assert run_checks("gold", raw_dimensions) == EXPECTED_CHECKS
 
@@ -190,6 +291,35 @@ def test_each_fact_date_can_extend_the_calendar(raw_dimensions, table, column):
         ("dim_product_reconciles_raw", "UPDATE gold.dim_product SET product_id = 999 WHERE product_id = 10"),
         ("dim_vendor_reconciles_raw", "UPDATE gold.dim_vendor SET vendor_id = 999 WHERE vendor_id = 10"),
         ("dim_location_reconciles_raw", "UPDATE gold.dim_location SET location_id = 999 WHERE location_id = 10"),
+        ("fact_inventory_transactions_grain", """
+            ALTER TABLE gold.fact_inventory_transactions DROP CONSTRAINT PK_fact_inventory_transactions;
+            INSERT INTO gold.fact_inventory_transactions SELECT * FROM gold.fact_inventory_transactions WHERE transaction_id = 900;
+        """),
+        ("fact_operations_grain", """
+            ALTER TABLE gold.fact_operations DROP CONSTRAINT PK_fact_operations;
+            INSERT INTO gold.fact_operations SELECT * FROM gold.fact_operations WHERE product_key = 1;
+        """),
+        ("fact_purchases_grain", """
+            ALTER TABLE gold.fact_purchases DROP CONSTRAINT PK_fact_purchases;
+            INSERT INTO gold.fact_purchases SELECT * FROM gold.fact_purchases WHERE purchase_order_id = 400;
+        """),
+        ("fact_sales_grain", """
+            ALTER TABLE gold.fact_sales DROP CONSTRAINT PK_fact_sales;
+            INSERT INTO gold.fact_sales SELECT * FROM gold.fact_sales WHERE sales_order_id = 200;
+        """),
+        ("fact_work_orders_grain", """
+            ALTER TABLE gold.fact_work_orders DROP CONSTRAINT PK_fact_work_orders;
+            INSERT INTO gold.fact_work_orders SELECT * FROM gold.fact_work_orders WHERE work_order_id = 500;
+        """),
+        ("fact_inventory_transactions_row_count", "DELETE FROM gold.fact_inventory_transactions WHERE transaction_id = 900"),
+        ("fact_operations_row_count", "DELETE FROM gold.fact_operations WHERE product_key = 1"),
+        ("fact_purchases_row_count", "DELETE FROM gold.fact_purchases WHERE purchase_order_id = 400"),
+        ("fact_sales_row_count", "DELETE FROM gold.fact_sales WHERE sales_order_id = 200"),
+        ("fact_work_orders_row_count", "DELETE FROM gold.fact_work_orders WHERE work_order_id = 500"),
+        ("fact_purchases_line_amount", "UPDATE gold.fact_purchases SET line_amount = line_amount + 1 WHERE purchase_order_id = 400"),
+        ("fact_sales_line_amount", "UPDATE gold.fact_sales SET line_amount = line_amount + 1 WHERE sales_order_id = 200"),
+        ("fact_purchases_rejected_qty", "UPDATE gold.fact_purchases SET rejected_qty = received_qty + 1 WHERE purchase_order_id = 400"),
+        ("fact_work_orders_scrapped_qty", "UPDATE gold.fact_work_orders SET scrapped_qty = order_qty + 1 WHERE work_order_id = 500"),
     ],
 )
 def test_each_check_catches_a_fault(raw_dimensions, check, fault):
@@ -204,6 +334,35 @@ def test_each_check_catches_a_fault(raw_dimensions, check, fault):
             assert len(violations) > 0
     with pytest.raises(ValueError, match=check):
         run_checks("gold", raw_dimensions)
+
+
+@pytest.mark.parametrize(
+    ("table", "columns"),
+    [
+        ("fact_inventory_transactions", ("transaction_date_key", "product_key")),
+        ("fact_operations", (
+            "product_key", "location_key", "scheduled_start_date_key", "scheduled_end_date_key",
+            "actual_start_date_key", "actual_end_date_key",
+        )),
+        ("fact_purchases", ("order_date_key", "due_date_key", "ship_date_key", "vendor_key", "product_key")),
+        ("fact_sales", ("order_date_key", "due_date_key", "ship_date_key", "product_key", "customer_key")),
+        ("fact_work_orders", ("product_key", "start_date_key", "end_date_key", "due_date_key")),
+    ],
+)
+def test_each_fact_dimension_check_catches_missing_and_null_keys(raw_dimensions, table, columns):
+    assert run_layer("gold", raw_dimensions) == EXPECTED_COUNTS
+    assert run_checks("gold", raw_dimensions) == EXPECTED_CHECKS
+    check = (build.SQL_DIR / "checks" / "gold" / f"{table}_dimension_keys.sql").read_text(encoding="utf-8")
+    with closing(connect(raw_dimensions)) as connection, closing(connection.cursor()) as cursor:
+        for column in columns:
+            for key in (999, None):
+                # The operations product key is also part of the primary key.
+                if table == "fact_operations" and column == "product_key":
+                    cursor.execute("ALTER TABLE gold.fact_operations DROP CONSTRAINT PK_fact_operations")
+                    cursor.execute("ALTER TABLE gold.fact_operations ALTER COLUMN product_key INT NULL")
+                cursor.execute(f"UPDATE gold.[{table}] SET [{column}] = ?", key)
+                assert len(cursor.execute(check).fetchall()) == EXPECTED_COUNTS[table]
+                connection.rollback()
 
 
 def test_run_layer_orders_batches_and_rolls_back_on_error(tmp_path, monkeypatch):
@@ -266,13 +425,18 @@ def test_invalid_or_missing_layer_does_not_connect(runner, tmp_path, monkeypatch
     connection.assert_not_called()
 
 
-def test_real_gold_dimensions(sql_server):
+def test_real_gold(sql_server):
     expected = {
         "dim_customer": 19820,
         "dim_date": 1286,
         "dim_location": 14,
         "dim_product": 504,
         "dim_vendor": 104,
+        "fact_inventory_transactions": 113443,
+        "fact_operations": 67131,
+        "fact_purchases": 8845,
+        "fact_sales": 121317,
+        "fact_work_orders": 72591,
     }
     with closing(connect()) as connection, closing(connection.cursor()) as cursor:
         existing = {row[0] for row in cursor.execute(
@@ -298,4 +462,19 @@ def test_real_gold_dimensions(sql_server):
         assert [row[0] for row in cursor.execute(
             "SELECT location_id FROM gold.dim_location WHERE is_work_center = 1 ORDER BY location_id"
         )] == [10, 20, 30, 40, 45, 50, 60]
+        assert tuple(cursor.execute("""
+            SELECT
+                ROUND(100.0 * SUM(CAST(is_on_time AS INT)) / COUNT_BIG(*), 1),
+                ROUND(100.0 * SUM(CAST(scrapped_qty AS BIGINT)) / SUM(CAST(order_qty AS BIGINT)), 2)
+            FROM gold.fact_work_orders
+        """).fetchone()) == (Decimal("68.6"), Decimal("0.24"))
+        assert cursor.execute("""
+            SELECT ROUND(100.0 * SUM(rejected_qty) / SUM(received_qty), 2)
+            FROM gold.fact_purchases
+        """).fetchone()[0] == Decimal("3.12")
+        assert tuple(cursor.execute("""
+            SELECT COUNT(DISTINCT sales_order_id), MIN(days_to_ship), MAX(days_to_ship),
+                   SUM(CASE WHEN is_shipped_on_time = 0 OR is_shipped_on_time IS NULL THEN 1 ELSE 0 END)
+            FROM gold.fact_sales
+        """).fetchone()) == (31465, 7, 8, 0)
     assert run_checks("gold") == EXPECTED_CHECKS
