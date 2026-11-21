@@ -22,8 +22,13 @@ jobs:
             sleep 2
           done
           echo "SQL_SERVER_CONNECTION=Driver={ODBC Driver 18 for SQL Server};Server=localhost,1433;UID=sa;PWD=$password;TrustServerCertificate=yes" >> "$GITHUB_ENV"
-      - name: check the odbc driver
-        run: odbcinst -q -d | grep -q "ODBC Driver 18 for SQL Server"
+      - name: install the odbc driver
+        run: |
+          curl -sSL -o packages-microsoft-prod.deb "https://packages.microsoft.com/config/ubuntu/$(. /etc/os-release && echo "$VERSION_ID")/packages-microsoft-prod.deb"
+          sudo dpkg -i packages-microsoft-prod.deb
+          sudo apt-get update -q
+          sudo ACCEPT_EULA=Y apt-get install -y -q msodbcsql18 unixodbc
+          odbcinst -q -d | grep -q "ODBC Driver 18 for SQL Server"
       - uses: actions/cache@v4
         with:
           path: data/raw
