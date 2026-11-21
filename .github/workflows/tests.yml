@@ -1,0 +1,34 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      # The container lives only for this run, so a password generated here is enough.
+      - name: start sql server
+        run: |
+          password="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          docker run -d --name sql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=$password" -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          for i in $(seq 1 60); do
+            docker exec sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$password" -Q "SELECT 1" > /dev/null 2>&1 && break
+            sleep 2
+          done
+          echo "SQL_SERVER_CONNECTION=Driver={ODBC Driver 18 for SQL Server};Server=localhost,1433;UID=sa;PWD=$password;TrustServerCertificate=yes" >> "$GITHUB_ENV"
+      - name: check the odbc driver
+        run: odbcinst -q -d | grep -q "ODBC Driver 18 for SQL Server"
+      - uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: raw-${{ hashFiles('pipeline/source.py') }}
+      - run: uv run python -m pipeline.load_raw
+      - run: uv run python -m pipeline.build gold
+      - run: uv run python -m pipeline.checks gold
+      - run: uv run pytest -q
