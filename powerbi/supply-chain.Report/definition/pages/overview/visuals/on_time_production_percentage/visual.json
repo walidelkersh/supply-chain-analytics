@@ -74,7 +74,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'On-time production %'"
+                  "Value": "'On-time production'"
                 }
               }
             },

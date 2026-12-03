@@ -74,7 +74,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Average days late'"
+                  "Value": "'Average days late, late orders'"
                 }
               }
             },

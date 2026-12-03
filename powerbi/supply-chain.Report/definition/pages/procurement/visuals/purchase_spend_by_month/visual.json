@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "purchase_spend_by_month",
   "position": {
-    "x": 856,
-    "y": 136,
+    "x": 24,
+    "y": 456,
     "z": 6000,
-    "height": 256,
+    "height": 240,
     "width": 400,
     "tabOrder": 6000
   },
@@ -23,24 +23,10 @@
                       "Entity": "Date"
                     }
                   },
-                  "Property": "Year"
+                  "Property": "Month Start"
                 }
               },
-              "queryRef": "Date.Year",
-              "active": true
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Date"
-                    }
-                  },
-                  "Property": "Month Name"
-                }
-              },
-              "queryRef": "Date.Month Name",
+              "queryRef": "Date.Month Start",
               "active": true
             }
           ]
@@ -62,36 +48,6 @@
             }
           ]
         }
-      },
-      "sortDefinition": {
-        "sort": [
-          {
-            "field": {
-              "Column": {
-                "Expression": {
-                  "SourceRef": {
-                    "Entity": "Date"
-                  }
-                },
-                "Property": "Year"
-              }
-            },
-            "direction": "Ascending"
-          },
-          {
-            "field": {
-              "Column": {
-                "Expression": {
-                  "SourceRef": {
-                    "Entity": "Date"
-                  }
-                },
-                "Property": "Month Name"
-              }
-            },
-            "direction": "Ascending"
-          }
-        ]
       }
     },
     "objects": {
@@ -101,7 +57,7 @@
             "axisType": {
               "expr": {
                 "Literal": {
-                  "Value": "'Categorical'"
+                  "Value": "'Scalar'"
                 }
               }
             }

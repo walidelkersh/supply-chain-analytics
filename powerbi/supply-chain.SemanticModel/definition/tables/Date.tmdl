@@ -60,6 +60,17 @@ table Date
 
 		annotation SummarizationSetBy = User
 
+	column 'Month Start'
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: cdaa17f7-ec96-41df-8431-6cf698b9d39e
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
 	column 'Day Of Week'
 		dataType: int64
 		formatString: 0

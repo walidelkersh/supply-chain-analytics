@@ -49,6 +49,7 @@ SELECT
         WHEN 7 THEN N'July' WHEN 8 THEN N'August' WHEN 9 THEN N'September'
         WHEN 10 THEN N'October' WHEN 11 THEN N'November' WHEN 12 THEN N'December'
     END AS NVARCHAR(9)) AS month_name,
+    DATEFROMPARTS(YEAR([date]), MONTH([date]), 1) AS month_start,
     CAST(weekday_number AS INT) AS day_of_week,
     CAST(CASE weekday_number
         WHEN 1 THEN N'Monday' WHEN 2 THEN N'Tuesday' WHEN 3 THEN N'Wednesday'

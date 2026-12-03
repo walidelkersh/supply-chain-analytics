@@ -171,10 +171,10 @@ def test_full_gold_rows_and_rebuild(raw_dimensions, monkeypatch):
             (3, 20, "ACCT20", "Individual", "Unknown", "Unknown", "Unknown"),
         ],
         "dim_date": [
-            (20240607, date(2024, 6, 7), 2024, 2, 6, "June", 5, "Friday", False),
-            (20240608, date(2024, 6, 8), 2024, 2, 6, "June", 6, "Saturday", True),
-            (20240609, date(2024, 6, 9), 2024, 2, 6, "June", 7, "Sunday", True),
-            (20240610, date(2024, 6, 10), 2024, 2, 6, "June", 1, "Monday", False),
+            (20240607, date(2024, 6, 7), 2024, 2, 6, "June", date(2024, 6, 1), 5, "Friday", False),
+            (20240608, date(2024, 6, 8), 2024, 2, 6, "June", date(2024, 6, 1), 6, "Saturday", True),
+            (20240609, date(2024, 6, 9), 2024, 2, 6, "June", date(2024, 6, 1), 7, "Sunday", True),
+            (20240610, date(2024, 6, 10), 2024, 2, 6, "June", date(2024, 6, 1), 1, "Monday", False),
         ],
         "dim_location": [
             (1, 1, "Storage", Decimal("0.0000"), Decimal("0.0000"), False),
@@ -237,6 +237,11 @@ def test_full_gold_rows_and_rebuild(raw_dimensions, monkeypatch):
         monkeypatch.setattr(build, "connect", french_connection)
         assert run_layer("gold", raw_dimensions) == EXPECTED_COUNTS
         with closing(connect(raw_dimensions)) as connection, closing(connection.cursor()) as cursor:
+            cursor.execute("SELECT TOP (0) * FROM gold.dim_date")
+            assert [column[0] for column in cursor.description] == [
+                "date_key", "date", "year", "quarter", "month", "month_name",
+                "month_start", "day_of_week", "day_name", "is_weekend",
+            ]
             for table, rows in expected.items():
                 assert [tuple(row) for row in cursor.execute(
                     f"SELECT * FROM gold.[{table}] ORDER BY 1, 2, 3"
@@ -274,7 +279,7 @@ def test_each_fact_date_can_extend_the_calendar(raw_dimensions, table, column):
         ).fetchone()) == (date(2024, 2, 28), date(2024, 6, 10))
         assert tuple(cursor.execute(
             "SELECT * FROM gold.dim_date WHERE date_key = 20240229"
-        ).fetchone()) == (20240229, date(2024, 2, 29), 2024, 1, 2, "February", 4, "Thursday", False)
+        ).fetchone()) == (20240229, date(2024, 2, 29), 2024, 1, 2, "February", date(2024, 2, 1), 4, "Thursday", False)
 
 
 @pytest.mark.parametrize(

@@ -5,8 +5,8 @@
     "x": 24,
     "y": 136,
     "z": 4000,
-    "height": 560,
-    "width": 400,
+    "height": 304,
+    "width": 608,
     "tabOrder": 4000
   },
   "visual": {
@@ -116,7 +116,22 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "categoryAxis": [
+        {
+          "properties": {
+            "maxMarginFactor": {
+              "expr": {
+                "Literal": {
+                  "Value": "45L"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   },
   "filterConfig": {
     "filters": [

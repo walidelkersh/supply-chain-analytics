@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "spend_by_vendor",
   "position": {
-    "x": 440,
+    "x": 648,
     "y": 136,
     "z": 5000,
-    "height": 256,
-    "width": 400,
+    "height": 304,
+    "width": 608,
     "tabOrder": 5000
   },
   "visual": {
@@ -116,7 +116,22 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "categoryAxis": [
+        {
+          "properties": {
+            "maxMarginFactor": {
+              "expr": {
+                "Literal": {
+                  "Value": "45L"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   },
   "filterConfig": {
     "filters": [
