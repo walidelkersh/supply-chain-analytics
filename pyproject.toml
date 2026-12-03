@@ -9,7 +9,11 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "openpyxl>=3.1.5",
     "pytest>=9.2.0",
+]
+excel = [
+    "pywin32>=312; sys_platform == 'win32'",
 ]
 
 [tool.pytest.ini_options]
