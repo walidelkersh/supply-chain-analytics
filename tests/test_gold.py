@@ -12,6 +12,8 @@ from pipeline.db import connect
 from pipeline.load_raw import load_table
 
 
+PRODUCTS_2024 = 238
+
 EXPECTED_COUNTS = {
     "dim_customer": 3,
     "dim_date": 4,
@@ -23,6 +25,7 @@ EXPECTED_COUNTS = {
     "fact_purchases": 3,
     "fact_sales": 3,
     "fact_work_orders": 3,
+    "product_monthly_demand": 48,
 }
 EXPECTED_CHECKS = {
     "dim_customer_natural_id": 0,
@@ -56,6 +59,9 @@ EXPECTED_CHECKS = {
     "fact_work_orders_grain": 0,
     "fact_work_orders_row_count": 0,
     "fact_work_orders_scrapped_qty": 0,
+    "product_monthly_demand_grain": 0,
+    "product_monthly_demand_months": 0,
+    "product_monthly_demand_reconciles_sales": 0,
 }
 
 
@@ -256,7 +262,68 @@ def test_full_gold_rows_and_rebuild(raw_dimensions, monkeypatch):
                 assert [tuple(row) for row in cursor.execute(
                     f"SELECT * FROM gold.[{table}] ORDER BY 1, 2, 3"
                 )] == rows
+            assert [tuple(row) for row in cursor.execute("""
+                SELECT product_key, month_start, units, revenue
+                FROM gold.product_monthly_demand WHERE units <> 0 ORDER BY product_key
+            """)] == [
+                (1, date(2024, 6, 1), 3, Decimal("3.7035")),
+                (2, date(2024, 6, 1), 3, Decimal("62.5000")),
+            ]
         assert run_checks("gold", raw_dimensions) == EXPECTED_CHECKS
+
+
+def test_monthly_demand_rows_and_sales_window(raw_dimensions):
+    with closing(connect(raw_dimensions)) as connection:
+        with connection, closing(connection.cursor()) as cursor:
+            cursor.execute("""
+                UPDATE raw.sales_order_header SET order_date = '2023-01-15 00:00:00.000'
+                WHERE sales_order_id = '200';
+                UPDATE raw.sales_order_detail SET sales_order_id = '200' WHERE product_id = '2';
+                INSERT INTO raw.sales_order_header (
+                    sales_order_id, customer_id, online_order_flag, order_date, due_date, ship_date
+                ) VALUES
+                    ('99', '10', '1', '2022-12-31 00:00:00.000',
+                     '2023-01-01 00:00:00.000', '2023-01-01 00:00:00.000'),
+                    ('301', '10', '1', '2025-01-01 00:00:00.000',
+                     '2025-01-02 00:00:00.000', '2025-01-02 00:00:00.000');
+                INSERT INTO raw.sales_order_detail (
+                    sales_order_id, sales_order_detail_id, product_id, order_qty,
+                    unit_price, unit_price_discount, line_total
+                ) VALUES ('99', '1', '10', '10', '40.0000', '.0000', '400.0000'),
+                         ('301', '1', '10', '20', '40.0000', '.0000', '800.0000');
+            """)
+    assert run_layer("gold", raw_dimensions)["product_monthly_demand"] == 24
+    with closing(connect(raw_dimensions)) as connection, closing(connection.cursor()) as cursor:
+        assert [tuple(row) for row in cursor.execute("""
+            SELECT product_key, month_start, units, revenue
+            FROM gold.product_monthly_demand ORDER BY product_key, month_start
+        """)] == [
+            (2, date(2023, 1, 1), 1, Decimal("40.0000")),
+            (2, date(2023, 2, 1), 0, Decimal("0.0000")),
+            (2, date(2023, 3, 1), 0, Decimal("0.0000")),
+            (2, date(2023, 4, 1), 0, Decimal("0.0000")),
+            (2, date(2023, 5, 1), 0, Decimal("0.0000")),
+            (2, date(2023, 6, 1), 0, Decimal("0.0000")),
+            (2, date(2023, 7, 1), 0, Decimal("0.0000")),
+            (2, date(2023, 8, 1), 0, Decimal("0.0000")),
+            (2, date(2023, 9, 1), 0, Decimal("0.0000")),
+            (2, date(2023, 10, 1), 0, Decimal("0.0000")),
+            (2, date(2023, 11, 1), 0, Decimal("0.0000")),
+            (2, date(2023, 12, 1), 0, Decimal("0.0000")),
+            (2, date(2024, 1, 1), 0, Decimal("0.0000")),
+            (2, date(2024, 2, 1), 0, Decimal("0.0000")),
+            (2, date(2024, 3, 1), 0, Decimal("0.0000")),
+            (2, date(2024, 4, 1), 0, Decimal("0.0000")),
+            (2, date(2024, 5, 1), 0, Decimal("0.0000")),
+            (2, date(2024, 6, 1), 2, Decimal("22.5000")),
+            (2, date(2024, 7, 1), 0, Decimal("0.0000")),
+            (2, date(2024, 8, 1), 0, Decimal("0.0000")),
+            (2, date(2024, 9, 1), 0, Decimal("0.0000")),
+            (2, date(2024, 10, 1), 0, Decimal("0.0000")),
+            (2, date(2024, 11, 1), 0, Decimal("0.0000")),
+            (2, date(2024, 12, 1), 0, Decimal("0.0000")),
+        ]
+    assert run_checks("gold", raw_dimensions) == EXPECTED_CHECKS
 
 
 @pytest.mark.parametrize("sold", [True, False])
@@ -353,6 +420,16 @@ def test_each_fact_date_can_extend_the_calendar(raw_dimensions, table, column):
         ("fact_sales_line_amount", "UPDATE gold.fact_sales SET line_amount = line_amount + 1 WHERE sales_order_id = 200"),
         ("fact_purchases_rejected_qty", "UPDATE gold.fact_purchases SET rejected_qty = received_qty + 1 WHERE purchase_order_id = 400"),
         ("fact_work_orders_scrapped_qty", "UPDATE gold.fact_work_orders SET scrapped_qty = order_qty + 1 WHERE work_order_id = 500"),
+        ("product_monthly_demand_grain", """
+            ALTER TABLE gold.product_monthly_demand DROP CONSTRAINT PK_product_monthly_demand;
+            INSERT INTO gold.product_monthly_demand SELECT * FROM gold.product_monthly_demand
+            WHERE product_key = 1 AND month_start = '20230101';
+        """),
+        ("product_monthly_demand_months", "DELETE FROM gold.product_monthly_demand WHERE product_key = 1 AND month_start = '20230101'"),
+        ("product_monthly_demand_months", "DELETE FROM gold.product_monthly_demand WHERE product_key = 1"),
+        ("product_monthly_demand_months", "UPDATE gold.product_monthly_demand SET month_start = '20230102' WHERE month_start = '20230101'"),
+        ("product_monthly_demand_reconciles_sales", "UPDATE gold.product_monthly_demand SET units = units + 1 WHERE product_key = 1 AND month_start = '20240601'"),
+        ("product_monthly_demand_reconciles_sales", "UPDATE gold.product_monthly_demand SET revenue = revenue + 1 WHERE product_key = 1 AND month_start = '20240601'"),
     ],
 )
 def test_each_check_catches_a_fault(raw_dimensions, check, fault):
@@ -459,6 +536,7 @@ def test_invalid_or_missing_layer_does_not_connect(runner, tmp_path, monkeypatch
 
 
 def test_real_gold(sql_server):
+    assert isinstance(PRODUCTS_2024, int), "Fill PRODUCTS_2024 with the verified real-data product count"
     expected = {
         "dim_customer": 19820,
         "dim_date": 1286,
@@ -470,6 +548,7 @@ def test_real_gold(sql_server):
         "fact_purchases": 8845,
         "fact_sales": 121317,
         "fact_work_orders": 72591,
+        "product_monthly_demand": 24 * PRODUCTS_2024,
     }
     with closing(connect()) as connection, closing(connection.cursor()) as cursor:
         existing = {row[0] for row in cursor.execute(
@@ -482,6 +561,9 @@ def test_real_gold(sql_server):
             for table in expected
         }
         assert counts == expected
+        assert cursor.execute(
+            "SELECT COUNT(DISTINCT product_key) FROM gold.product_monthly_demand"
+        ).fetchone()[0] == PRODUCTS_2024
         assert cursor.execute("SELECT COUNT_BIG(*) FROM raw.product_vendor").fetchone()[0] == 460
         assert cursor.execute("""
             SELECT COUNT_BIG(*)
