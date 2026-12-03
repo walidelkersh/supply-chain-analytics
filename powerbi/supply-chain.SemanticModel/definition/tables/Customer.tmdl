@@ -1,0 +1,74 @@
+table Customer
+	lineageTag: 110465e6-7a9a-4de1-94f4-1db2562791fa
+
+	column 'Customer Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: 51b2ddca-7033-486e-b517-19235f4fafeb
+		summarizeBy: none
+		sourceColumn: customer_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Customer Id'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9555693c-f9c0-43a7-8f16-3fe122dd3c56
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Account Number'
+		dataType: string
+		lineageTag: a164f324-5b25-4bf0-840d-e7f51da97401
+		summarizeBy: none
+		sourceColumn: account_number
+
+		annotation SummarizationSetBy = User
+
+	column 'Customer Type'
+		dataType: string
+		lineageTag: 819517f9-362a-48e6-872d-0500c4d3f3f6
+		summarizeBy: none
+		sourceColumn: customer_type
+
+		annotation SummarizationSetBy = User
+
+	column 'Territory Name'
+		dataType: string
+		lineageTag: 820bc6c8-e501-4560-806d-a7662a86af15
+		summarizeBy: none
+		sourceColumn: territory_name
+
+		annotation SummarizationSetBy = User
+
+	column 'Country Region Code'
+		dataType: string
+		lineageTag: 5e47bbad-ce7b-49de-9e26-8dd7a051fe29
+		summarizeBy: none
+		sourceColumn: country_region_code
+
+		annotation SummarizationSetBy = User
+
+	column 'Territory Group'
+		dataType: string
+		lineageTag: b8df0295-a3b7-4d85-8394-4c4325a92608
+		summarizeBy: none
+		sourceColumn: territory_group
+
+		annotation SummarizationSetBy = User
+
+	partition Customer = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					Navigation = Source{[Schema = "gold", Item = "dim_customer"]}[Data]
+				in
+					Navigation
+
+	annotation PBI_ResultType = Table

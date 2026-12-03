@@ -1,0 +1,51 @@
+relationship 4f270a7d-d570-430b-a2f5-fdf19c850b7f
+	fromColumn: Sales.'Order Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 894238c6-0b21-41e9-ab89-1b43fdfe91dd
+	fromColumn: Sales.'Product Key'
+	toColumn: Product.'Product Key'
+
+relationship c13ffb1c-018d-4dfd-b6b4-e0c7f4aae5b8
+	fromColumn: Sales.'Customer Key'
+	toColumn: Customer.'Customer Key'
+
+relationship 2867f582-aca1-4d44-bbb5-ddd97c207c83
+	fromColumn: Purchases.'Order Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 54faded7-bde3-4ae4-8a27-7c7722da29db
+	fromColumn: Purchases.'Vendor Key'
+	toColumn: Vendor.'Vendor Key'
+
+relationship 0ca8b7a1-452a-4cbf-ab31-a54419f6662d
+	fromColumn: Purchases.'Product Key'
+	toColumn: Product.'Product Key'
+
+relationship 03753ab6-87f2-4a05-9d0c-6ac0e24cec9b
+	fromColumn: 'Work Orders'.'Due Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 221a41d0-9968-44bc-ae70-729510839d3b
+	fromColumn: 'Work Orders'.'Product Key'
+	toColumn: Product.'Product Key'
+
+relationship 05e2ab63-2848-4c7e-bb78-19e8ab30655b
+	fromColumn: Operations.'Scheduled Start Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 03f2e9a1-df1d-4e61-b346-6325eefeabad
+	fromColumn: Operations.'Product Key'
+	toColumn: Product.'Product Key'
+
+relationship 61eb8bd0-f4ad-4eff-ac55-49508b54f81e
+	fromColumn: Operations.'Location Key'
+	toColumn: Location.'Location Key'
+
+relationship f53869b6-abb5-4120-8dde-3c0a729207d6
+	fromColumn: Inventory.'Transaction Date Key'
+	toColumn: Date.'Date Key'
+
+relationship ee2d0d3c-1ea2-4fec-a597-d29abf0124aa
+	fromColumn: Inventory.'Product Key'
+	toColumn: Product.'Product Key'

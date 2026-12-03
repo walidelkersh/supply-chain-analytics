@@ -1,0 +1,150 @@
+table 'Work Orders'
+	lineageTag: 0b5f2e27-48a0-424b-90f0-fdff290a8505
+
+	/// Count of work orders, one row per work order ID.
+	measure 'Work Orders' = COUNTROWS('Work Orders')
+		formatString: #,##0
+		lineageTag: f25b63b3-8c9b-44af-bc7c-5cb3ea379636
+
+	/// Sum of units ordered on work orders.
+	measure 'Units Ordered' = SUM('Work Orders'[Order Qty])
+		formatString: #,##0
+		lineageTag: a5d0fd12-f621-4186-a4fb-d4de7c926cd0
+
+	/// Sum of units scrapped on work orders.
+	measure 'Units Scrapped' = SUM('Work Orders'[Scrapped Qty])
+		formatString: #,##0
+		lineageTag: 48dd40ec-7135-47f1-97d1-56fa8662e5d0
+
+	/// Scrapped work order units as a share of ordered work order units.
+	measure 'Scrap Rate' = DIVIDE([Units Scrapped], [Units Ordered])
+		formatString: 0.00%
+		lineageTag: b1e5586e-f9d1-4086-9e6c-78934e7486eb
+
+	/// Work orders completed on or before their due date as a share of all work orders.
+	measure 'On-Time Production %' = DIVIDE(CALCULATE([Work Orders], 'Work Orders'[Is On Time] = TRUE()), [Work Orders])
+		formatString: 0.00%
+		lineageTag: aa78a250-6801-448f-8ae7-55b088175c26
+
+	/// Count of work orders completed after their due date.
+	measure 'Late Work Orders' = CALCULATE([Work Orders], 'Work Orders'[Days Late] > 0)
+		formatString: #,##0
+		lineageTag: 526d6433-1797-4804-ba8e-83ecf681672c
+
+	/// Average days after the due date among late work orders only.
+	measure 'Average Days Late' = CALCULATE(AVERAGE('Work Orders'[Days Late]), 'Work Orders'[Days Late] > 0)
+		formatString: #,##0.00
+		lineageTag: 3db678d3-fe04-4074-aaad-f53fbb8b439e
+
+	column 'Work Order Id'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 45a47d98-6bd1-424c-878d-ad1fe5852fb9
+		summarizeBy: none
+		sourceColumn: work_order_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Product Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 30af00dd-6242-47ab-a67f-49f94a345d07
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Start Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: eeaf0018-55c3-4ce0-ba3c-14c771eceb35
+		summarizeBy: none
+		sourceColumn: start_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'End Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 478cfcd2-1ce0-4491-b172-c2962ed9705b
+		summarizeBy: none
+		sourceColumn: end_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Due Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7187df45-ddb5-4ec6-90b1-44770b34d284
+		summarizeBy: none
+		sourceColumn: due_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Order Qty'
+		dataType: int64
+		formatString: 0
+		lineageTag: 3c1131e9-d5f0-40e7-ad8b-4497d35b3b92
+		summarizeBy: none
+		sourceColumn: order_qty
+
+		annotation SummarizationSetBy = User
+
+	column 'Stocked Qty'
+		dataType: int64
+		formatString: 0
+		lineageTag: 96cdd153-12d0-4eec-a9a7-66b47d0fd3ea
+		summarizeBy: none
+		sourceColumn: stocked_qty
+
+		annotation SummarizationSetBy = User
+
+	column 'Scrapped Qty'
+		dataType: int64
+		formatString: 0
+		lineageTag: b291f9b3-98d8-49df-b00c-e42ea8fcb9a2
+		summarizeBy: none
+		sourceColumn: scrapped_qty
+
+		annotation SummarizationSetBy = User
+
+	column 'Scrap Reason'
+		dataType: string
+		lineageTag: 8ce9a5de-3e12-4f1a-9e16-8b6f25a95874
+		summarizeBy: none
+		sourceColumn: scrap_reason
+
+		annotation SummarizationSetBy = User
+
+	column 'Days Late'
+		dataType: int64
+		formatString: 0
+		lineageTag: 5271a807-a104-401f-822a-eea245abe9e2
+		summarizeBy: none
+		sourceColumn: days_late
+
+		annotation SummarizationSetBy = User
+
+	column 'Is On Time'
+		dataType: boolean
+		lineageTag: c2d6cdec-0d96-4cbc-b62d-aed251980983
+		summarizeBy: none
+		sourceColumn: is_on_time
+
+		annotation SummarizationSetBy = User
+
+	partition 'Work Orders' = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					Navigation = Source{[Schema = "gold", Item = "fact_work_orders"]}[Data]
+				in
+					Navigation
+
+	annotation PBI_ResultType = Table

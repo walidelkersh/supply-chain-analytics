@@ -1,0 +1,68 @@
+table Location
+	lineageTag: d73ca75b-6ab3-4876-914e-3d26f14fedf4
+
+	column 'Location Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: 21303009-a8b9-4aaa-bcd6-4af1598bfc54
+		summarizeBy: none
+		sourceColumn: location_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Location Id'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7fb7c18e-c703-436a-8555-9b01492e16e9
+		summarizeBy: none
+		sourceColumn: location_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Location Name'
+		dataType: string
+		lineageTag: c2ace0cd-5367-4a69-9c05-190037a487bd
+		summarizeBy: none
+		sourceColumn: location_name
+
+		annotation SummarizationSetBy = User
+
+	column 'Cost Rate'
+		dataType: decimal
+		formatString: $#,##0.00
+		lineageTag: e4a3d306-5bce-4275-921b-192feb840223
+		summarizeBy: none
+		sourceColumn: cost_rate
+
+		annotation SummarizationSetBy = User
+
+	column 'Availability Hours'
+		dataType: double
+		formatString: #,##0.####
+		lineageTag: b8b00cbe-c60e-4794-8a1f-c67c07b00ce4
+		summarizeBy: none
+		sourceColumn: availability_hours
+
+		annotation SummarizationSetBy = User
+
+	column 'Is Work Center'
+		dataType: boolean
+		lineageTag: 5d851bd5-d28c-4efc-9967-40fd92c763da
+		summarizeBy: none
+		sourceColumn: is_work_center
+
+		annotation SummarizationSetBy = User
+
+	partition Location = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					Navigation = Source{[Schema = "gold", Item = "dim_location"]}[Data]
+				in
+					Navigation
+
+	annotation PBI_ResultType = Table

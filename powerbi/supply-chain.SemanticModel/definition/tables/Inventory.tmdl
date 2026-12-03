@@ -1,0 +1,114 @@
+table Inventory
+	lineageTag: ed30e983-ea1e-4169-9caf-115a6fbffbb3
+
+	/// Count of inventory transactions, one row per transaction ID.
+	measure Transactions = COUNTROWS(Inventory)
+		formatString: #,##0
+		lineageTag: 179c2f95-5db7-44cd-b323-06f5bd93179c
+
+	/// Sum of recorded quantities across all inventory transaction types.
+	measure 'Units Moved' = SUM(Inventory[Quantity])
+		formatString: #,##0
+		lineageTag: a600185c-b38f-40e1-b618-7f7de58449f1
+
+	/// Sum of recorded quantities on Work order inventory transactions.
+	measure 'Units Produced' = CALCULATE([Units Moved], Inventory[Transaction Type] = "Work order")
+		formatString: #,##0
+		lineageTag: bd49f6c4-3ede-40ad-b7a6-c86e19ea003d
+
+	/// Sum of recorded quantities on Sales order inventory transactions.
+	measure 'Units Sold Out' = CALCULATE([Units Moved], Inventory[Transaction Type] = "Sales order")
+		formatString: #,##0
+		lineageTag: 5867ee31-6e42-46b5-974f-9a79f8ad67ce
+
+	/// Sum of recorded quantities on Purchase order inventory transactions.
+	measure 'Units Purchased In' = CALCULATE([Units Moved], Inventory[Transaction Type] = "Purchase order")
+		formatString: #,##0
+		lineageTag: 6f16a7ec-118e-4f80-b156-c8e8838d0c08
+
+	column 'Transaction Id'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ad4fff3b-8c06-4dfc-a7ab-098627ada961
+		summarizeBy: none
+		sourceColumn: transaction_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Transaction Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 06b4e955-a27d-4031-8801-60069be63577
+		summarizeBy: none
+		sourceColumn: transaction_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Product Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 778e9065-1f19-4ae1-a4f0-2ed90dd2ed14
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Transaction Type'
+		dataType: string
+		lineageTag: 06a7e162-b9c9-492a-a489-93d447ce7b8d
+		summarizeBy: none
+		sourceColumn: transaction_type
+
+		annotation SummarizationSetBy = User
+
+	column 'Reference Order Id'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5a332fdd-6e82-466a-b17e-cdaba548bd71
+		summarizeBy: none
+		sourceColumn: reference_order_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Reference Order Line Id'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8bbe2f03-6f25-4d28-9e15-54a0736a8e6c
+		summarizeBy: none
+		sourceColumn: reference_order_line_id
+
+		annotation SummarizationSetBy = User
+
+	column Quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: 9cb38df2-55f4-4c57-aa9f-22643a0380e4
+		summarizeBy: none
+		sourceColumn: quantity
+
+		annotation SummarizationSetBy = User
+
+	column 'Actual Cost'
+		dataType: decimal
+		formatString: $#,##0.00
+		lineageTag: 71cb20ab-244c-44a2-86ea-54fab32f16ec
+		summarizeBy: none
+		sourceColumn: actual_cost
+
+		annotation SummarizationSetBy = User
+
+	partition Inventory = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					Navigation = Source{[Schema = "gold", Item = "fact_inventory_transactions"]}[Data]
+				in
+					Navigation
+
+	annotation PBI_ResultType = Table

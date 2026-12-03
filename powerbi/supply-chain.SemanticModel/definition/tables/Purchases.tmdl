@@ -1,0 +1,167 @@
+table Purchases
+	lineageTag: 6a365b3e-c744-450f-869b-497b7b614409
+
+	/// Sum of purchase line amounts in US dollars.
+	measure 'Purchase Spend' = SUM(Purchases[Line Amount])
+		formatString: $#,##0.00
+		lineageTag: a78cdbce-88b3-47c5-945c-2198e5370e05
+
+	/// Count of distinct purchase order IDs on purchase lines.
+	measure 'Purchase Orders' = DISTINCTCOUNT(Purchases[Purchase Order Id])
+		formatString: #,##0
+		lineageTag: 158e593d-cd95-4348-a7e2-1ac948e5e8ea
+
+	/// Sum of received units on purchase lines, including fractional quantities.
+	measure 'Units Received' = SUM(Purchases[Received Qty])
+		formatString: #,##0.####
+		lineageTag: c14f4e72-6e70-4859-9764-a5d87101baf7
+
+	/// Sum of rejected units on purchase lines, including fractional quantities.
+	measure 'Units Rejected' = SUM(Purchases[Rejected Qty])
+		formatString: #,##0.####
+		lineageTag: 8dbdb3f8-5330-41c5-b290-2047345e46b6
+
+	/// Rejected purchase units as a share of received purchase units.
+	measure 'Rejection Rate' = DIVIDE([Units Rejected], [Units Received])
+		formatString: 0.00%
+		lineageTag: 9753f491-a484-4a76-94aa-703f30cacc13
+
+	/// Count of distinct vendor keys on purchase lines.
+	measure 'Active Vendors' = DISTINCTCOUNT(Purchases[Vendor Key])
+		formatString: #,##0
+		lineageTag: a73565ea-87d2-4f1b-936e-5e0570681511
+
+	column 'Purchase Order Id'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 90859731-e390-4f83-851e-ae7890395447
+		summarizeBy: none
+		sourceColumn: purchase_order_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Purchase Order Line Id'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: dfc30a2c-2c5b-4098-9acd-bc1a4cbfd565
+		summarizeBy: none
+		sourceColumn: purchase_order_line_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Order Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 92141db1-0a9c-4419-be12-7e29b975a7d7
+		summarizeBy: none
+		sourceColumn: order_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Due Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6c199fac-f729-4feb-aef0-32a121ffc29f
+		summarizeBy: none
+		sourceColumn: due_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Ship Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2d924c61-a06b-4412-a59f-149cf9b4af06
+		summarizeBy: none
+		sourceColumn: ship_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Vendor Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4b100f4c-4c5f-485e-a68e-ff62a631b34f
+		summarizeBy: none
+		sourceColumn: vendor_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Product Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c70b28a2-9701-4105-ac2c-4a50e3f7c9b7
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Order Qty'
+		dataType: int64
+		formatString: 0
+		lineageTag: 9dbfd01c-656d-4bdf-869e-f26fd68753ac
+		summarizeBy: none
+		sourceColumn: order_qty
+
+		annotation SummarizationSetBy = User
+
+	column 'Unit Price'
+		dataType: decimal
+		formatString: $#,##0.00
+		lineageTag: d0b09d16-6946-4304-ba6c-cd634be705c2
+		summarizeBy: none
+		sourceColumn: unit_price
+
+		annotation SummarizationSetBy = User
+
+	column 'Line Amount'
+		dataType: decimal
+		formatString: $#,##0.00
+		lineageTag: 6fe65e00-6c05-4e7b-b442-37a4843d6767
+		summarizeBy: none
+		sourceColumn: line_amount
+
+		annotation SummarizationSetBy = User
+
+	column 'Received Qty'
+		dataType: double
+		formatString: #,##0.####
+		lineageTag: 4c056225-cb5a-4b55-9551-7dad89703752
+		summarizeBy: none
+		sourceColumn: received_qty
+
+		annotation SummarizationSetBy = User
+
+	column 'Rejected Qty'
+		dataType: double
+		formatString: #,##0.####
+		lineageTag: 7ebc8c8f-725d-46aa-87d3-7f2611fcfdf5
+		summarizeBy: none
+		sourceColumn: rejected_qty
+
+		annotation SummarizationSetBy = User
+
+	column 'Stocked Qty'
+		dataType: double
+		formatString: #,##0.####
+		lineageTag: ae683c34-0a34-4cb2-94af-1774c2513cbd
+		summarizeBy: none
+		sourceColumn: stocked_qty
+
+		annotation SummarizationSetBy = User
+
+	partition Purchases = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					Navigation = Source{[Schema = "gold", Item = "fact_purchases"]}[Data]
+				in
+					Navigation
+
+	annotation PBI_ResultType = Table

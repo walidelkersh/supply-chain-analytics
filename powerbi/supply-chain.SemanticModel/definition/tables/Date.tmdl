@@ -1,0 +1,98 @@
+table Date
+	lineageTag: 660d08d2-aa97-4d5d-8593-a48b663721d4
+	dataCategory: Time
+
+	column 'Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 19ce7564-8f8e-41da-83aa-f611e3cbc61d
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = User
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 1727b602-5a06-4f73-b387-b4e32f6cafdc
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 2bc3e9f3-bdc2-408b-aba1-5c4c397cdd79
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = User
+
+	column Quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: 90aacf25-2fc1-4630-b96a-12c851af99da
+		summarizeBy: none
+		sourceColumn: quarter
+
+		annotation SummarizationSetBy = User
+
+	column Month
+		dataType: int64
+		formatString: 0
+		lineageTag: a87e477a-a2e5-4e09-8465-b63cceda240c
+		summarizeBy: none
+		sourceColumn: month
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Name'
+		dataType: string
+		lineageTag: 3e3464b1-e246-4257-9dcd-200548260446
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: Month
+
+		annotation SummarizationSetBy = User
+
+	column 'Day Of Week'
+		dataType: int64
+		formatString: 0
+		lineageTag: 1d0ec8d1-4528-4e33-95a5-19294d0a54af
+		summarizeBy: none
+		sourceColumn: day_of_week
+
+		annotation SummarizationSetBy = User
+
+	column 'Day Name'
+		dataType: string
+		lineageTag: 163d5a74-d0e6-452f-ad00-3c325017aa65
+		summarizeBy: none
+		sourceColumn: day_name
+		sortByColumn: 'Day Of Week'
+
+		annotation SummarizationSetBy = User
+
+	column 'Is Weekend'
+		dataType: boolean
+		lineageTag: 46a3ce42-4eef-4084-868d-18c0c5137599
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+		annotation SummarizationSetBy = User
+
+	partition Date = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					Navigation = Source{[Schema = "gold", Item = "dim_date"]}[Data]
+				in
+					Navigation
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,189 @@
+table Sales
+	lineageTag: fde6bedb-28c4-4513-9790-beefc3ebcb4f
+
+	/// Sum of sales line amounts in US dollars.
+	measure Revenue = SUM(Sales[Line Amount])
+		formatString: $#,##0.00
+		lineageTag: 93531487-0575-464a-a399-c772223f4762
+
+	/// Count of distinct sales order IDs on sales lines.
+	measure Orders = DISTINCTCOUNT(Sales[Sales Order Id])
+		formatString: #,##0
+		lineageTag: e0f4eeaa-908c-4546-8a41-c2299b2c5d90
+
+	/// Count of sales order lines.
+	measure 'Order Lines' = COUNTROWS(Sales)
+		formatString: #,##0
+		lineageTag: 7604657e-28a6-4d29-afef-b87c26a7d0f5
+
+	/// Sum of ordered units on sales lines.
+	measure 'Units Sold' = SUM(Sales[Order Qty])
+		formatString: #,##0
+		lineageTag: af0f7294-ceb9-48cc-bddf-bee3eb13ebe7
+
+	/// Sales revenue in US dollars per distinct sales order.
+	measure 'Average Order Value' = DIVIDE([Revenue], [Orders])
+		formatString: $#,##0.00
+		lineageTag: 47d4956d-d75a-4ad9-b8e2-8839e6b21259
+
+	/// Count of distinct customer keys on sales lines.
+	measure 'Active Customers' = DISTINCTCOUNT(Sales[Customer Key])
+		formatString: #,##0
+		lineageTag: 78d012d0-26c1-4084-a50a-dedc8559cb78
+
+	/// Sales revenue in US dollars for the same date period in the previous year.
+	measure 'Revenue PY' = CALCULATE([Revenue], SAMEPERIODLASTYEAR('Date'[Date]))
+		formatString: $#,##0.00
+		lineageTag: 65b15205-7692-4dd5-942c-3059d8646278
+
+	/// Change in revenue as a share of revenue for the same period in the previous year.
+	measure 'Revenue YoY %' = DIVIDE([Revenue] - [Revenue PY], [Revenue PY])
+		formatString: 0.00%
+		lineageTag: 9acdf1f8-1b36-4dd8-813d-40d5fcaa1a07
+
+	/// Distinct sales orders shipped on or before their due date as a share of distinct sales orders.
+	measure 'Shipped On Time %' = DIVIDE(CALCULATE([Orders], Sales[Is Shipped On Time] = TRUE()), [Orders])
+		formatString: 0.00%
+		lineageTag: eba73035-76ad-4e0c-b570-d8085c8deee4
+
+	column 'Sales Order Id'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d69aa5aa-bb3b-48ca-8feb-35140b3a0703
+		summarizeBy: none
+		sourceColumn: sales_order_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Sales Order Line Id'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: da410a70-0454-462f-83bd-7a67f5c1c9ed
+		summarizeBy: none
+		sourceColumn: sales_order_line_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Order Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d4da869e-8935-49af-bce0-4644e2ec105d
+		summarizeBy: none
+		sourceColumn: order_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Due Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c60bc1bd-c015-4dd0-abcf-3f346b673cb1
+		summarizeBy: none
+		sourceColumn: due_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Ship Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 492ba14c-fb78-466b-9b09-02e40af3b7e1
+		summarizeBy: none
+		sourceColumn: ship_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Product Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b113d44d-c3fa-43e6-93fe-c2aa9e32ccb7
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Customer Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d40111a2-81a3-4bd1-a55b-97a2189dd4db
+		summarizeBy: none
+		sourceColumn: customer_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Is Online Order'
+		dataType: boolean
+		lineageTag: 71e88536-6caf-4882-ae62-6827db6190be
+		summarizeBy: none
+		sourceColumn: is_online_order
+
+		annotation SummarizationSetBy = User
+
+	column 'Order Qty'
+		dataType: int64
+		formatString: 0
+		lineageTag: 62e14df6-a38b-49b8-9e4c-e9fcd05ab0d6
+		summarizeBy: none
+		sourceColumn: order_qty
+
+		annotation SummarizationSetBy = User
+
+	column 'Unit Price'
+		dataType: decimal
+		formatString: $#,##0.00
+		lineageTag: 10162cbd-29aa-4ad1-a0d0-f2e76a696a44
+		summarizeBy: none
+		sourceColumn: unit_price
+
+		annotation SummarizationSetBy = User
+
+	column 'Unit Price Discount'
+		dataType: double
+		formatString: 0.00%
+		lineageTag: ea2c181f-09a2-449b-ab72-45269df1764c
+		summarizeBy: none
+		sourceColumn: unit_price_discount
+
+		annotation SummarizationSetBy = User
+
+	column 'Line Amount'
+		dataType: decimal
+		formatString: $#,##0.00
+		lineageTag: c4b80fe8-3250-42f3-9fb7-19d8c7d9ba01
+		summarizeBy: none
+		sourceColumn: line_amount
+
+		annotation SummarizationSetBy = User
+
+	column 'Days To Ship'
+		dataType: int64
+		formatString: 0
+		lineageTag: bbe02ce6-d5ea-464c-8271-047a4b5d72fd
+		summarizeBy: none
+		sourceColumn: days_to_ship
+
+		annotation SummarizationSetBy = User
+
+	column 'Is Shipped On Time'
+		dataType: boolean
+		lineageTag: e45fc3ca-ff62-4948-90f3-a47dc4cd543d
+		summarizeBy: none
+		sourceColumn: is_shipped_on_time
+
+		annotation SummarizationSetBy = User
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					Navigation = Source{[Schema = "gold", Item = "fact_sales"]}[Data]
+				in
+					Navigation
+
+	annotation PBI_ResultType = Table

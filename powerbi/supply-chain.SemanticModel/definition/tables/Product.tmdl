@@ -1,0 +1,173 @@
+table Product
+	lineageTag: 2348a9bb-6f27-458c-a55a-272361781a11
+
+	column 'Product Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: a9392551-9dc4-42e8-b5b8-0bd8e0f71627
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Product Id'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c0f64b4c-4b72-4b8b-844f-3a8c35ca87b0
+		summarizeBy: none
+		sourceColumn: product_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Product Number'
+		dataType: string
+		lineageTag: 1176891a-15c1-4b9d-a299-45cf6daffe30
+		summarizeBy: none
+		sourceColumn: product_number
+
+		annotation SummarizationSetBy = User
+
+	column 'Product Name'
+		dataType: string
+		lineageTag: 3ccd9622-b7c0-4b46-a0fa-4e76fd35181c
+		summarizeBy: none
+		sourceColumn: product_name
+
+		annotation SummarizationSetBy = User
+
+	column Subcategory
+		dataType: string
+		lineageTag: 7e6e0ab2-b6c9-4e51-8b48-bce71273c718
+		summarizeBy: none
+		sourceColumn: subcategory
+
+		annotation SummarizationSetBy = User
+
+	column Category
+		dataType: string
+		lineageTag: cc48936f-7deb-4dac-9d12-9a72245b8558
+		summarizeBy: none
+		sourceColumn: category
+
+		annotation SummarizationSetBy = User
+
+	column 'Is Made In House'
+		dataType: boolean
+		lineageTag: cfd57a9c-2cc1-4d93-8886-d706eb2b4319
+		summarizeBy: none
+		sourceColumn: is_made_in_house
+
+		annotation SummarizationSetBy = User
+
+	column 'Is Finished Good'
+		dataType: boolean
+		lineageTag: 8bdc6ad2-25d7-4875-8724-615a7ee19c44
+		summarizeBy: none
+		sourceColumn: is_finished_good
+
+		annotation SummarizationSetBy = User
+
+	column Color
+		dataType: string
+		lineageTag: 90d63edf-52c5-4787-b7fe-9b611b5fcca8
+		summarizeBy: none
+		sourceColumn: color
+
+		annotation SummarizationSetBy = User
+
+	column 'Standard Cost'
+		dataType: decimal
+		formatString: $#,##0.00
+		lineageTag: 93126b8b-b569-496a-9730-560bdb322551
+		summarizeBy: none
+		sourceColumn: standard_cost
+
+		annotation SummarizationSetBy = User
+
+	column 'List Price'
+		dataType: decimal
+		formatString: $#,##0.00
+		lineageTag: 4cc365a8-b5ea-44ce-a527-772cb50f052e
+		summarizeBy: none
+		sourceColumn: list_price
+
+		annotation SummarizationSetBy = User
+
+	column 'Safety Stock Level'
+		dataType: int64
+		formatString: 0
+		lineageTag: d46d40f2-d038-4c45-a589-04bedc9b97b4
+		summarizeBy: none
+		sourceColumn: safety_stock_level
+
+		annotation SummarizationSetBy = User
+
+	column 'Reorder Point'
+		dataType: int64
+		formatString: 0
+		lineageTag: aaf82931-5916-47e7-920d-24344eff1cf4
+		summarizeBy: none
+		sourceColumn: reorder_point
+
+		annotation SummarizationSetBy = User
+
+	column 'Days To Manufacture'
+		dataType: int64
+		formatString: 0
+		lineageTag: d812b93e-967f-406d-8fe3-e463aaf82024
+		summarizeBy: none
+		sourceColumn: days_to_manufacture
+
+		annotation SummarizationSetBy = User
+
+	column 'Product Line'
+		dataType: string
+		lineageTag: 66f80ad9-7fa1-476b-b432-970f2a59f2ef
+		summarizeBy: none
+		sourceColumn: product_line
+
+		annotation SummarizationSetBy = User
+
+	column Class
+		dataType: string
+		lineageTag: 20fbbb64-d6df-4b9a-a0df-1a41382c7a53
+		summarizeBy: none
+		sourceColumn: class
+
+		annotation SummarizationSetBy = User
+
+	column 'Sell Start Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 08c5b217-373c-4843-b944-f599865eec7e
+		summarizeBy: none
+		sourceColumn: sell_start_date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Sell End Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 4d7ac24c-f853-4785-8c1a-95940e9a87e0
+		summarizeBy: none
+		sourceColumn: sell_end_date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Product = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					Navigation = Source{[Schema = "gold", Item = "dim_product"]}[Data]
+				in
+					Navigation
+
+	annotation PBI_ResultType = Table

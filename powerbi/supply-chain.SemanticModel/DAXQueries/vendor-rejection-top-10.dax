@@ -1,0 +1,17 @@
+// Vendors that delivered fewer than 1,000 units are left out, because a few rejected units would rank them first.
+EVALUATE
+TOPN(
+    10,
+    FILTER(
+        SUMMARIZECOLUMNS(
+            Vendor[Vendor Key],
+            Vendor[Vendor Name],
+            "Units Received", [Units Received],
+            "Rejection Rate", [Rejection Rate]
+        ),
+        [Units Received] >= 1000
+    ),
+    [Rejection Rate], DESC,
+    Vendor[Vendor Key], ASC
+)
+ORDER BY [Rejection Rate] DESC, Vendor[Vendor Key] ASC

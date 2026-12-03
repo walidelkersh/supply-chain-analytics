@@ -1,0 +1,14 @@
+EVALUATE
+ROW(
+    "Revenue", [Revenue],
+    "Orders", [Orders],
+    "Purchase Spend", [Purchase Spend],
+    "Rejection Rate", [Rejection Rate],
+    "Work Orders", [Work Orders],
+    "On-Time Production %", [On-Time Production %],
+    "Scrap Rate", [Scrap Rate],
+    "Resource Hours", [Resource Hours],
+    "Cost Variance", [Cost Variance],
+    "Transactions", [Transactions],
+    "Units Moved", [Units Moved]
+)

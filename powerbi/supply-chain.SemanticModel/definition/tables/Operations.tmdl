@@ -1,0 +1,154 @@
+table Operations
+	lineageTag: ea27cf90-3800-4f8b-b814-2bfb7359fd66
+
+	/// Sum of actual resource hours across work order operations.
+	measure 'Resource Hours' = SUM(Operations[Actual Resource Hours])
+		formatString: #,##0.00
+		lineageTag: 9a0f7edc-2c1c-49eb-b8d1-d5097cb5cfde
+
+	/// Sum of planned operation costs in US dollars.
+	measure 'Planned Cost' = SUM(Operations[Planned Operation Cost])
+		formatString: $#,##0.00
+		lineageTag: 78dfcb5c-925c-4bdd-86fa-16288559cf68
+
+	/// Sum of actual operation costs in US dollars.
+	measure 'Actual Cost' = SUM(Operations[Actual Operation Cost])
+		formatString: $#,##0.00
+		lineageTag: 733b9c80-d7fd-46c4-89a3-bcf4747e1086
+
+	/// Actual operation cost minus planned operation cost in US dollars.
+	measure 'Cost Variance' = [Actual Cost] - [Planned Cost]
+		formatString: $#,##0.00
+		lineageTag: 6094ffe8-80b3-4cd1-b297-c8c5788fd2e8
+
+	/// Actual minus planned operation cost as a share of planned cost.
+	measure 'Cost Variance %' = DIVIDE([Cost Variance], [Planned Cost])
+		formatString: 0.00%
+		lineageTag: 882baa71-390f-4248-b169-80145a2f0586
+
+	column 'Work Order Id'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: cf451f89-3d00-4d8b-adfd-0630e0bc59f2
+		summarizeBy: none
+		sourceColumn: work_order_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Operation Sequence'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b9b196aa-ea0a-44fd-9530-8dd34cc8bc26
+		summarizeBy: none
+		sourceColumn: operation_sequence
+
+		annotation SummarizationSetBy = User
+
+	column 'Product Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 994c3961-fa72-4b33-950a-843a911a6b0b
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Location Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e79e5716-68f5-4d32-81a5-a0397e43ed70
+		summarizeBy: none
+		sourceColumn: location_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Scheduled Start Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 02e33bc3-6dc3-45c1-acb8-cad799ae0932
+		summarizeBy: none
+		sourceColumn: scheduled_start_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Scheduled End Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5af757d4-4eef-4078-9064-cdf10231fc41
+		summarizeBy: none
+		sourceColumn: scheduled_end_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Actual Start Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: be97104e-392c-4ba4-8e3a-6da996b78ba5
+		summarizeBy: none
+		sourceColumn: actual_start_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Actual End Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: cb4a164a-350c-42d9-9e0f-a5f439fd3a18
+		summarizeBy: none
+		sourceColumn: actual_end_date_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Actual Resource Hours'
+		dataType: double
+		formatString: #,##0.####
+		lineageTag: 582f5929-b61a-4188-b9b1-f2035b2f9174
+		summarizeBy: none
+		sourceColumn: actual_resource_hours
+
+		annotation SummarizationSetBy = User
+
+	column 'Planned Operation Cost'
+		dataType: decimal
+		formatString: $#,##0.00
+		lineageTag: 83a39aef-0d93-4b84-ad26-77683b7a8c65
+		summarizeBy: none
+		sourceColumn: planned_cost
+
+		annotation SummarizationSetBy = User
+
+	column 'Actual Operation Cost'
+		dataType: decimal
+		formatString: $#,##0.00
+		lineageTag: 658ad699-b540-4e40-9ea9-8cb92d86340d
+		summarizeBy: none
+		sourceColumn: actual_cost
+
+		annotation SummarizationSetBy = User
+
+	column 'Days Late'
+		dataType: int64
+		formatString: 0
+		lineageTag: 0d81df71-c313-486e-b79e-d9d786246eb2
+		summarizeBy: none
+		sourceColumn: days_late
+
+		annotation SummarizationSetBy = User
+
+	partition Operations = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					Navigation = Source{[Schema = "gold", Item = "fact_operations"]}[Data]
+				in
+					Navigation
+
+	annotation PBI_ResultType = Table

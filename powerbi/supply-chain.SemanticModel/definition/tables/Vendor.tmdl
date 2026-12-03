@@ -1,0 +1,75 @@
+table Vendor
+	lineageTag: 3b4ce78a-6757-4009-b96c-bf26477a5804
+
+	column 'Vendor Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: 69e8c25e-50c0-405c-afcb-9c20476f558f
+		summarizeBy: none
+		sourceColumn: vendor_key
+
+		annotation SummarizationSetBy = User
+
+	column 'Vendor Id'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: af057a6d-62f1-4d57-871b-a424ba2a39f2
+		summarizeBy: none
+		sourceColumn: vendor_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Account Number'
+		dataType: string
+		lineageTag: d05c255f-f226-485b-8cc6-84529a00a507
+		summarizeBy: none
+		sourceColumn: account_number
+
+		annotation SummarizationSetBy = User
+
+	column 'Vendor Name'
+		dataType: string
+		lineageTag: 9ed4679a-8591-4cd2-b6d7-d800b4e79077
+		summarizeBy: none
+		sourceColumn: vendor_name
+
+		annotation SummarizationSetBy = User
+
+	column 'Credit Rating'
+		dataType: int64
+		formatString: 0
+		lineageTag: 6597fe64-5b24-4193-9618-38e15e5b0114
+		summarizeBy: none
+		sourceColumn: credit_rating
+
+		annotation SummarizationSetBy = User
+
+	column 'Is Preferred'
+		dataType: boolean
+		lineageTag: 35df8e66-6250-4c9a-89e3-545862e02604
+		summarizeBy: none
+		sourceColumn: is_preferred
+
+		annotation SummarizationSetBy = User
+
+	column 'Is Active'
+		dataType: boolean
+		lineageTag: 80e22a11-2e23-467f-aa7f-8a928b60f03c
+		summarizeBy: none
+		sourceColumn: is_active
+
+		annotation SummarizationSetBy = User
+
+	partition Vendor = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					Navigation = Source{[Schema = "gold", Item = "dim_vendor"]}[Data]
+				in
+					Navigation
+
+	annotation PBI_ResultType = Table

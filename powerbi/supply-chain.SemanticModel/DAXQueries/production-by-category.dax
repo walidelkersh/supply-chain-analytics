@@ -1,0 +1,7 @@
+EVALUATE
+SUMMARIZECOLUMNS(
+    Product[Category],
+    "On-Time Production %", [On-Time Production %],
+    "Scrap Rate", [Scrap Rate]
+)
+ORDER BY Product[Category]
