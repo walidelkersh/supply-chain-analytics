@@ -18,3 +18,4 @@ ref table Product
 ref table Customer
 ref table Vendor
 ref table Location
+ref table Targets

@@ -1,0 +1,111 @@
+table Targets
+	lineageTag: 6b1434a6-c7e4-4ea4-b6d1-edbd050b30af
+
+	/// Sum of the monthly exercise revenue targets in US dollars.
+	measure 'Revenue Target' = SUM(Targets[Revenue Target Input])
+		formatString: $#,##0.00
+		lineageTag: ddf09655-47a7-4c97-9457-634ee1c1d284
+
+	/// Actual revenue minus target as a share of the revenue target.
+	measure 'Revenue vs Target %' = DIVIDE([Revenue] - [Revenue Target], [Revenue Target])
+		formatString: +0.00%;-0.00%;0.00%
+		lineageTag: af460bb4-2499-4cd4-8417-eaab39c8a479
+
+	/// Average of the monthly exercise targets for production completed by its due date.
+	measure 'On-Time Production Target' = AVERAGE(Targets[On-Time Production Target Input])
+		formatString: 0.00%
+		lineageTag: a41ef237-ab78-4774-9fae-733da540dc71
+
+	/// Average of the monthly exercise scrap rate targets.
+	measure 'Scrap Rate Target' = AVERAGE(Targets[Scrap Rate Target Input])
+		formatString: 0.00%
+		lineageTag: 6c7a0590-3780-40c7-8430-1725c4af9b3f
+
+	/// Average of the monthly exercise supplier rejection rate targets.
+	measure 'Rejection Rate Target' = AVERAGE(Targets[Rejection Rate Target Input])
+		formatString: 0.00%
+		lineageTag: a3a4ed56-c040-4d34-9b14-25b5db81fd59
+
+	/// Actual on-time production minus target, in percentage points; a positive gap is above target.
+	measure 'On-Time Production Gap' = ([On-Time Production %] - [On-Time Production Target]) * 100
+		formatString: +0.00" pts";-0.00" pts";0.00" pts"
+		lineageTag: 8ae5be08-a9ec-4aad-b304-cd857ef4bbad
+
+	/// Actual scrap rate minus target, in percentage points; a negative gap is below target.
+	measure 'Scrap Rate Gap' = ([Scrap Rate] - [Scrap Rate Target]) * 100
+		formatString: +0.00" pts";-0.00" pts";0.00" pts"
+		lineageTag: 14be0c85-ae25-4b75-b8a3-7da7f3f40495
+
+	/// Actual supplier rejection rate minus target, in percentage points; a negative gap is below target.
+	measure 'Rejection Rate Gap' = ([Rejection Rate] - [Rejection Rate Target]) * 100
+		formatString: +0.00" pts";-0.00" pts";0.00" pts"
+		lineageTag: b18f9768-a274-4a77-bb39-2bb8dc07040a
+
+	column Month
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: a454fd1c-bbd7-4829-b07e-91734e13208b
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Revenue Target Input'
+		dataType: decimal
+		isHidden
+		formatString: $#,##0.00
+		lineageTag: 57e6a499-e7cd-4f46-aa19-7838a04e3a0e
+		summarizeBy: none
+		sourceColumn: Revenue Target
+
+		annotation SummarizationSetBy = User
+
+	column 'On-Time Production Target Input'
+		dataType: double
+		isHidden
+		formatString: 0.00%
+		lineageTag: 585d3884-aa14-4fe3-9de6-c8fdf1c9de4f
+		summarizeBy: none
+		sourceColumn: On-Time Production Target
+
+		annotation SummarizationSetBy = User
+
+	column 'Scrap Rate Target Input'
+		dataType: double
+		isHidden
+		formatString: 0.00%
+		lineageTag: 6c2c7f18-67d2-47f2-b352-714ef5e792f2
+		summarizeBy: none
+		sourceColumn: Scrap Rate Target
+
+		annotation SummarizationSetBy = User
+
+	column 'Rejection Rate Target Input'
+		dataType: double
+		isHidden
+		formatString: 0.00%
+		lineageTag: f09cd7ba-82eb-473a-85b2-206819f5f793
+		summarizeBy: none
+		sourceColumn: Rejection Rate Target
+
+		annotation SummarizationSetBy = User
+
+	partition Targets = m
+		mode: import
+		source =
+				let
+					Source = Excel.Workbook(File.Contents(TargetsWorkbook), null, true),
+					Targets = Source{[Item = "Targets", Kind = "Table"]}[Data],
+					Typed = Table.TransformColumnTypes(Targets, {
+						{"Month", type date},
+						{"Revenue Target", Currency.Type},
+						{"On-Time Production Target", type number},
+						{"Scrap Rate Target", type number},
+						{"Rejection Rate Target", type number}
+					})
+				in
+					Typed
+
+	annotation PBI_ResultType = Table

@@ -8,6 +8,16 @@ expression SqlServer =
 
 	annotation PBI_ResultType = Text
 
+expression TargetsWorkbook =
+		"C:\Projects\Data Analysis\supply-chain-analytics\excel\targets.xlsx" meta [
+			IsParameterQuery = true,
+			Type = "Text",
+			IsParameterQueryRequired = true
+		]
+	lineageTag: 15ccbe63-9361-4216-9eb4-3211d088ac27
+
+	annotation PBI_ResultType = Text
+
 expression SqlDatabase =
 		"supply_chain" meta [
 			IsParameterQuery = true,

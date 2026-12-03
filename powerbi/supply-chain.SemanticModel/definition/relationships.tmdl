@@ -49,3 +49,7 @@ relationship f53869b6-abb5-4120-8dde-3c0a729207d6
 relationship ee2d0d3c-1ea2-4fec-a597-d29abf0124aa
 	fromColumn: Inventory.'Product Key'
 	toColumn: Product.'Product Key'
+
+relationship 429618b1-a809-4cde-947d-5dc3d81135e9
+	fromColumn: Targets.Month
+	toColumn: Date.Date

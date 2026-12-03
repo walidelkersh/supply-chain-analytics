@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import re
 
+from openpyxl import load_workbook
 import pyodbc
 import pytest
 
@@ -20,6 +21,7 @@ TABLES = {
     "Customer": "dim_customer",
     "Vendor": "dim_vendor",
     "Location": "dim_location",
+    "Targets": None,
 }
 TABLE_DIR = (
     Path(__file__).resolve().parents[1]
@@ -28,20 +30,25 @@ TABLE_DIR = (
 
 
 @pytest.mark.parametrize(("name", "table"), TABLES.items())
-def test_source_columns_match_real_gold(sql_server, name, table):
-    try:
-        with closing(connect()) as connection, closing(connection.cursor()) as cursor:
-            columns = {row[0] for row in cursor.execute(
-                "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS "
-                "WHERE TABLE_SCHEMA = 'gold' AND TABLE_NAME = ?",
-                table,
-            )}
-    except pyodbc.Error:
-        pytest.skip("SQL Server or the gold tables are not reachable")
-    if not columns:
-        pytest.skip(f"The default database does not contain gold.{table}")
+def test_source_columns_match_source(request, name, table):
+    if name == "Targets":
+        with closing(load_workbook(TABLE_DIR.parents[3] / "excel/targets.xlsx")) as workbook:
+            columns = {column.name for column in workbook["Targets"].tables["Targets"].tableColumns}
+    else:
+        request.getfixturevalue("sql_server")
+        try:
+            with closing(connect()) as connection, closing(connection.cursor()) as cursor:
+                columns = {row[0] for row in cursor.execute(
+                    "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS "
+                    "WHERE TABLE_SCHEMA = 'gold' AND TABLE_NAME = ?",
+                    table,
+                )}
+        except pyodbc.Error:
+            pytest.skip("SQL Server or the gold tables are not reachable")
+        if not columns:
+            pytest.skip(f"The default database does not contain gold.{table}")
     source_columns = re.findall(
-        r"^\t\tsourceColumn: (\w+)\s*$",
+        r"^\t\tsourceColumn: ([^\r\n]+)$",
         (TABLE_DIR / f"{name}.tmdl").read_text(encoding="utf-8"),
         re.MULTILINE,
     )
@@ -53,7 +60,7 @@ def test_source_columns_match_real_gold(sql_server, name, table):
 def test_measures_have_descriptions(name):
     lines = (TABLE_DIR / f"{name}.tmdl").read_text(encoding="utf-8").splitlines()
     measures = [index for index, line in enumerate(lines) if line.startswith("\tmeasure ")]
-    if name in {"Sales", "Purchases", "Work Orders", "Operations", "Inventory"}:
+    if name in {"Sales", "Purchases", "Work Orders", "Operations", "Inventory", "Targets"}:
         assert measures, f"{name} has no measures"
     assert all(
         index > 0 and re.fullmatch(r"\t/// \S.*", lines[index - 1])
@@ -108,5 +115,5 @@ def test_report_visual_bindings_exist_in_model():
     pages = TABLE_DIR.parents[2] / "supply-chain.Report/definition/pages"
     visuals = list(pages.rglob("visual.json"))
     assert visuals, "The report has no visuals to check"
-    for path in visuals:
+    for path in visuals + list(pages.glob("*/page.json")):
         check_bindings(json.loads(path.read_text(encoding="utf-8")), {}, path)
