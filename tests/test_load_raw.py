@@ -60,6 +60,7 @@ def test_real_data_row_counts(sql_server):
         "work_order_routing": 67131,
         "transaction_history": 113443,
         "product": 504,
+        "product_vendor": 460,
         "product_subcategory": 37,
         "product_category": 4,
         "customer": 19820,

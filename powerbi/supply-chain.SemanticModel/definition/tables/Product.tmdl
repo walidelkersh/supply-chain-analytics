@@ -123,6 +123,15 @@ table Product
 
 		annotation SummarizationSetBy = User
 
+	column 'Lead Time Days'
+		dataType: int64
+		formatString: 0
+		lineageTag: 90aa56c6-7c16-49f7-b9d1-9eb4d396bd64
+		summarizeBy: none
+		sourceColumn: lead_time_days
+
+		annotation SummarizationSetBy = User
+
 	column 'Product Line'
 		dataType: string
 		lineageTag: 66f80ad9-7fa1-476b-b432-970f2a59f2ef

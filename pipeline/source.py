@@ -56,6 +56,11 @@ FILES = {
         "Weight DaysToManufacture ProductLine Class Style ProductSubcategoryID ProductModelID "
         "SellStartDate SellEndDate DiscontinuedDate rowguid ModifiedDate".split(),
     ),
+    "ProductVendor": (
+        "d66c695e30deeb206f3b329a922fea905b42078ef9cbf546c421b49789bcc6fe",
+        "ProductID BusinessEntityID AverageLeadTime StandardPrice LastReceiptCost "
+        "LastReceiptDate MinOrderQty MaxOrderQty OnOrderQty UnitMeasureCode ModifiedDate".split(),
+    ),
     "ProductSubcategory": (
         "a90dce80f310044b99a920790cbf60b83982079af421a5935fda7bc7ab69bc75",
         "ProductSubcategoryID ProductCategoryID Name rowguid ModifiedDate".split(),

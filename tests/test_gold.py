@@ -32,6 +32,7 @@ EXPECTED_CHECKS = {
     "dim_location_natural_id": 0,
     "dim_location_reconciles_raw": 0,
     "dim_product_category": 0,
+    "dim_product_lead_time": 0,
     "dim_product_natural_id": 0,
     "dim_product_reconciles_raw": 0,
     "dim_vendor_natural_id": 0,
@@ -64,7 +65,7 @@ def raw_dimensions(test_database, tmp_path):
     empty_file.write_bytes(b"")
     with closing(connect(test_database)) as connection:
         for source in (
-            "Product", "ProductSubcategory", "ProductCategory", "Customer",
+            "Product", "ProductVendor", "ProductSubcategory", "ProductCategory", "Customer",
             "SalesTerritory", "Vendor", "Location", "SalesOrderHeader", "SalesOrderDetail",
             "PurchaseOrderHeader", "PurchaseOrderDetail", "WorkOrder",
             "WorkOrderRouting", "TransactionHistory", "ScrapReason",
@@ -84,6 +85,8 @@ def raw_dimensions(test_database, tmp_path):
                     ('2', 'Component', 'PC-2', '0', '0', NULL, '10', '5',
                      '.0000', '.0000', '0', NULL, NULL, NULL,
                      '2020-01-01 00:00:00.000', NULL);
+                INSERT INTO raw.product_vendor (product_id, business_entity_id, average_lead_time)
+                    VALUES ('2', '2', '60'), ('2', '10', '10'), ('10', '10', '1');
                 INSERT INTO raw.product_subcategory (product_subcategory_id, product_category_id, name)
                     VALUES ('1', '1', 'Road Bikes');
                 INSERT INTO raw.product_category (product_category_id, name)
@@ -182,10 +185,10 @@ def test_full_gold_rows_and_rebuild(raw_dimensions, monkeypatch):
         ],
         "dim_product": [
             (1, 2, "PC-2", "Component", "Parts", "Parts", False, False, None,
-             Decimal("0.0000"), Decimal("0.0000"), 10, 5, 0, None, None,
+             Decimal("0.0000"), Decimal("0.0000"), 10, 5, 0, 10, None, None,
              date(2020, 1, 1), None),
             (2, 10, "BK-10", "Road Bike", "Road Bikes", "Bikes", True, True, "Red",
-             Decimal("22.5000"), Decimal("40.0000"), 100, 75, 2, "R", "H",
+             Decimal("22.5000"), Decimal("40.0000"), 100, 75, 2, 2, "R", "H",
              date(2024, 6, 7), date(2024, 6, 10)),
         ],
         "dim_vendor": [
@@ -237,6 +240,13 @@ def test_full_gold_rows_and_rebuild(raw_dimensions, monkeypatch):
         monkeypatch.setattr(build, "connect", french_connection)
         assert run_layer("gold", raw_dimensions) == EXPECTED_COUNTS
         with closing(connect(raw_dimensions)) as connection, closing(connection.cursor()) as cursor:
+            cursor.execute("SELECT TOP (0) * FROM gold.dim_product")
+            assert [column[0] for column in cursor.description] == [
+                "product_key", "product_id", "product_number", "product_name", "subcategory",
+                "category", "is_made_in_house", "is_finished_good", "color", "standard_cost",
+                "list_price", "safety_stock_level", "reorder_point", "days_to_manufacture",
+                "lead_time_days", "product_line", "class", "sell_start_date", "sell_end_date",
+            ]
             cursor.execute("SELECT TOP (0) * FROM gold.dim_date")
             assert [column[0] for column in cursor.description] == [
                 "date_key", "date", "year", "quarter", "month", "month_name",
@@ -247,6 +257,23 @@ def test_full_gold_rows_and_rebuild(raw_dimensions, monkeypatch):
                     f"SELECT * FROM gold.[{table}] ORDER BY 1, 2, 3"
                 )] == rows
         assert run_checks("gold", raw_dimensions) == EXPECTED_CHECKS
+
+
+@pytest.mark.parametrize("sold", [True, False])
+def test_bought_in_product_without_vendor(raw_dimensions, sold):
+    with closing(connect(raw_dimensions)) as connection:
+        with connection, closing(connection.cursor()) as cursor:
+            cursor.execute("DELETE FROM raw.product_vendor WHERE product_id = '2'")
+            if not sold:
+                cursor.execute("DELETE FROM raw.sales_order_detail WHERE product_id = '2'")
+    run_layer("gold", raw_dimensions)
+    with closing(connect(raw_dimensions)) as connection, closing(connection.cursor()) as cursor:
+        assert cursor.execute(
+            "SELECT lead_time_days FROM gold.dim_product WHERE product_id = 2"
+        ).fetchone()[0] is None
+        assert [tuple(row) for row in cursor.execute(
+            (build.SQL_DIR / "checks" / "gold" / "dim_product_lead_time.sql").read_text(encoding="utf-8")
+        )] == ([(2,)] if sold else [])
 
 
 @pytest.mark.parametrize(
@@ -292,6 +319,7 @@ def test_each_fact_date_can_extend_the_calendar(raw_dimensions, table, column):
         ("dim_vendor_natural_id", "UPDATE gold.dim_vendor SET vendor_id = 2 WHERE vendor_id = 10"),
         ("dim_date_gaps", "DELETE FROM gold.dim_date WHERE date_key = 20240608"),
         ("dim_product_category", "UPDATE gold.dim_product SET category = N'Parts' WHERE product_id = 10"),
+        ("dim_product_lead_time", "UPDATE gold.dim_product SET lead_time_days = NULL WHERE product_id = 10"),
         ("dim_customer_reconciles_raw", "UPDATE gold.dim_customer SET customer_id = 999 WHERE customer_id = 10"),
         ("dim_product_reconciles_raw", "UPDATE gold.dim_product SET product_id = 999 WHERE product_id = 10"),
         ("dim_vendor_reconciles_raw", "UPDATE gold.dim_vendor SET vendor_id = 999 WHERE vendor_id = 10"),
@@ -454,6 +482,13 @@ def test_real_gold(sql_server):
             for table in expected
         }
         assert counts == expected
+        assert cursor.execute("SELECT COUNT_BIG(*) FROM raw.product_vendor").fetchone()[0] == 460
+        assert cursor.execute("""
+            SELECT COUNT_BIG(*)
+            FROM gold.dim_product AS p
+            WHERE p.lead_time_days >= 10
+                AND EXISTS (SELECT 1 FROM gold.fact_sales AS s WHERE s.product_key = p.product_key)
+        """).fetchone()[0] == 76
         # 261 days in 2022 + 365 in 2023 + 366 in 2024 + 294 in 2025, inclusive.
         assert tuple(cursor.execute(
             "SELECT MIN([date]), MAX([date]) FROM gold.dim_date"
