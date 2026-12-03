@@ -1,4 +1,5 @@
 from contextlib import closing
+import json
 from pathlib import Path
 import re
 
@@ -68,3 +69,44 @@ def test_measures_do_not_shadow_columns(name):
     assert not {name.strip("'").casefold() for name in measures} & {
         name.strip("'").casefold() for name in columns
     }
+
+
+def test_report_visual_bindings_exist_in_model():
+    fields = {}
+    for path in TABLE_DIR.glob("*.tmdl"):
+        declarations = re.findall(
+            r"^(?:table|\t(?:column|measure)) ('(?:[^']|'')*'|\w+)(?=\s|$)",
+            path.read_text(encoding="utf-8"),
+            re.MULTILINE,
+        )
+        names = [
+            name[1:-1].replace("''", "'") if name.startswith("'") else name
+            for name in declarations
+        ]
+        fields[names[0]] = set(names[1:])
+
+    def check_bindings(node, aliases, path):
+        if isinstance(node, list):
+            for child in node:
+                check_bindings(child, aliases, path)
+        elif isinstance(node, dict):
+            aliases = aliases | {
+                source["Name"]: source["Entity"]
+                for source in node.get("From", [])
+                if "Entity" in source
+            }
+            if "Property" in node:
+                source = node["Expression"]["SourceRef"]
+                entity = source.get("Entity") or aliases.get(source.get("Source"))
+                assert entity in fields, f"{path}: unresolved source {source}"
+                assert node["Property"] in fields[entity], (
+                    f"{path}: {entity}[{node['Property']}] does not exist"
+                )
+            for child in node.values():
+                check_bindings(child, aliases, path)
+
+    pages = TABLE_DIR.parents[2] / "supply-chain.Report/definition/pages"
+    visuals = list(pages.rglob("visual.json"))
+    assert visuals, "The report has no visuals to check"
+    for path in visuals:
+        check_bindings(json.loads(path.read_text(encoding="utf-8")), {}, path)
